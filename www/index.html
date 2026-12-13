@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/leaflet.css">
+<title>ZONE-13 | Учебный симулятор ЧС</title>
+<style>
+:root{--bg:#101510;--panel:#1b241c;--border:#43533d;--green:#a4c77b;--text:#d2d8c8}
+*{box-sizing:border-box}body{margin:0;padding:14px;color:var(--text);background:radial-gradient(ellipse at top,#263326,#0b100d 75%);font-family:Consolas,monospace}
+.container{max-width:1250px;margin:auto}header{text-align:center;padding:15px;border:1px solid var(--border);background:#182119;margin-bottom:15px}
+h1{color:var(--green);letter-spacing:4px;text-shadow:0 0 12px #80a65b66;margin:5px}.subtitle{color:#84947d;font-size:12px}
+.warning{text-align:center;padding:12px;border:1px solid #806b35;background:#302917;color:#e0b65c;margin-bottom:15px;font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:15px}.panel{background:var(--panel);border:1px solid var(--border);padding:15px;margin-bottom:15px}
+.panel h3{color:var(--green);font-size:14px;border-bottom:1px solid var(--border);padding-bottom:9px}
+.map-wrap{position:relative;background:#101810;border:2px solid #506044;overflow:hidden}#kamchatkaMap{height:430px;width:100%;background:#17251c;border:1px solid #506044;margin-bottom:12px}.map-note{font-size:10px;color:#aab99f;margin:6px 0 12px}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1b281d;color:#e0e8d8}.leaflet-control-attribution{font-size:9px!important}
+canvas{display:block;width:100%;height:480px;cursor:crosshair}.map-label{position:absolute;top:10px;left:10px;background:#101810dd;color:var(--green);padding:7px;font-size:11px;pointer-events:none}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;color:#a5b49b;font-size:12px;margin-bottom:5px}
+input,select{width:100%;background:#111a13;border:1px solid #52634b;color:white;padding:9px;font-family:inherit}
+input[type=range]{accent-color:#9cbd70;padding:0}button{background:#394b31;border:1px solid #758b5b;color:white;padding:11px;font-family:inherit;cursor:pointer;width:100%;margin-top:7px}
+button:hover{background:#586e43}.danger{background:#713a30;border-color:#a75a48}.secondary{background:#29352a}
+.button-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{display:flex;justify-content:space-between;padding:9px 3px;border-bottom:1px solid #344132;font-size:12px}
+.stat strong{color:var(--green)}.status{padding:10px;margin-top:10px;background:#111a13;border-left:3px solid var(--green);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin-top:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#tooltip{position:absolute;display:none;background:#111a13ee;border:1px solid #85966b;padding:10px;font-size:11px;pointer-events:none;z-index:5;max-width:200px}
+footer{color:#778273;text-align:center;font-size:10px;padding:15px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:480px){body{padding:7px}.controls{grid-template-columns:1fr}canvas{height:360px}}
+</style>
+</head>
+<body><div class="container">
+<header><h1>ZONE-13</h1><div class="subtitle">УЧЕБНОЕ МОДЕЛИРОВАНИЕ И РЕАГИРОВАНИЕ НА ЧС</div></header>
+<div class="warning">УЧЕБНЫЙ РЕЖИМ. Зона условная, не прогнозирует распространение реальных веществ и не предназначена для оперативных решений.</div>
+<div class="layout"><main>
+<div class="panel"><h3>01 / ТАКТИЧЕСКАЯ КАРТА</h3><div id="kamchatkaMap" aria-label="Интерактивная карта Камчатки"></div><div class="map-note">Карта OpenStreetMap • нажмите на нужное место, чтобы поставить учебную отметку. При увеличении масштаба отображаются контуры зданий, улицы и объекты карты.</div><div class="map-wrap" id="mapWrap">
+<canvas id="map"></canvas><div class="map-label">ZONE-13 // TRAINING MAP</div><div id="tooltip"></div></div>
+<div class="legend"><span>🟢 Норма</span><span>🟡 Внимание</span><span>🟠 Повышенный риск</span><span>🔴 Учебная зона</span></div>
+<div class="status" id="mapStatus">Выберите точку происшествия щелчком по карте.</div></div>
+<div class="panel"><h3>02 / ПАРАМЕТРЫ СЦЕНАРИЯ</h3><div class="controls">
+<div><label>Сценарий</label><select id="scenario"><option value="factory">Авария на предприятии</option><option value="transport">Транспортное происшествие</option><option value="forest">Лесная зона</option><option value="urban">Городская территория</option></select></div>
+<div><label>Местность</label><select id="terrain"><option value="open">Открытая</option><option value="urban">Городская</option><option value="forest">Лесная</option><option value="mountain">Горная</option></select></div>
+<div><label>Скорость условного ветра: <span id="windValue">3</span></label><input id="wind" type="range" min="0" max="20" value="3"></div>
+<div><label>Направление ветра: <span id="directionValue">90°</span></label><input id="direction" type="range" min="0" max="359" value="90"></div>
+<div><label>Длительность</label><select id="duration"><option value="60">1 минута</option><option value="180">3 минуты</option><option value="300">5 минут</option><option value="600">10 минут</option></select></div>
+<div><label>Обстановка</label><select id="weather"><option>Ясно</option><option>Облачно</option><option>Туман</option></select></div>
+</div>
+<button id="start">▶ ЗАПУСТИТЬ СЦЕНАРИЙ</button><div class="button-row"><button class="secondary" id="pause">ПАУЗА</button><button class="danger" id="reset">СБРОС</button></div>
+<button class="secondary" id="export">↓ ЭКСПОРТ ОТЧЁТА CSV</button></div></main>
+<aside>
+<div class="panel"><h3>03 / МОНИТОРИНГ</h3>
+<div class="stat"><span>Состояние</span><strong id="simState">ОЖИДАНИЕ</strong></div>
+<div class="stat"><span>Время сценария</span><strong id="simTime">00:00</strong></div>
+<div class="stat"><span>Ветер</span><strong id="windStat">3 м/с</strong></div>
+<div class="stat"><span>Направление</span><strong id="directionStat">90°</strong></div>
+<div class="stat"><span>Объекты наблюдения</span><strong>6</strong></div>
+<div class="stat"><span>Объекты внимания</span><strong id="attentionStat">0</strong></div></div>
+<div class="panel"><h3>04 / ОБЪЕКТЫ</h3><div id="townList"></div></div>
+<div class="panel"><h3>05 / ЖУРНАЛ СОБЫТИЙ</h3><div id="log" style="font-size:11px;line-height:1.8;max-height:210px;overflow:auto">[SYSTEM] Система загружена.</div></div>
+<div class="panel"><h3>06 / ПАМЯТКА ОПЕРАТОРА</h3><div style="font-size:11px;line-height:1.8">1. Выберите точку на карте.<br>2. Задайте сценарий.<br>3. Настройте условный ветер.<br>4. Запустите визуализацию.<br>5. Изучите маркеры объектов.<br>6. Экспортируйте журнал.</div></div>
+</aside></div>
+<footer>ZONE-13 TRAINING SYSTEM // OFFLINE EDITION • Картографические данные © OpenStreetMap contributors</footer></div>
+<script src="lib/leaflet.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), canvas=$("map"),ctx=canvas.getContext("2d"),tip=$("tooltip");
+let W=0,H=0,sourceX=0,sourceY=0,selected=false,running=false,paused=false,elapsed=0,last=0,raf=0,particles=[];
+const kamMap=L.map("kamchatkaMap",{zoomControl:true}).setView([53.05,158.65],10);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(kamMap);
+const settlementData=[["Петропавловск-Камчатский",53.05,158.65],["Елизово",53.19,158.38],["Вилючинск",52.93,158.40],["Мильково",54.69,158.62],["Усть-Камчатск",56.23,162.48],["Палана",59.08,159.95]];
+settlementData.forEach(([name,lat,lon])=>L.marker([lat,lon]).addTo(kamMap).bindPopup(`<b>${name}</b><br>Населённый пункт`));
+let incidentMarker=null;
+kamMap.on("click",e=>{const {lat,lng}=e.latlng;if(incidentMarker)kamMap.removeLayer(incidentMarker);incidentMarker=L.marker([lat,lng]).addTo(kamMap).bindPopup("Учебная отметка").openPopup();const b=kamMap.getBounds(),x=(lng-b.getWest())/Math.max(.000001,b.getEast()-b.getWest()),y=(b.getNorth()-lat)/Math.max(.000001,b.getNorth()-b.getSouth());sourceX=Math.max(0,Math.min(W,x*W));sourceY=Math.max(0,Math.min(H,y*H));selected=true;elapsed=0;running=false;paused=false;$("simState").textContent="ОЖИДАНИЕ";$("mapStatus").textContent=`Учебная отметка: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;log("Выбрана учебная точка на карте Камчатки");updateTowns();draw();});
+const towns=[["Северный пост",.18,.19,420],["Старый район",.75,.20,1200],["Лесная станция",.20,.77,300],["Центральный пункт",.70,.70,2100],["Восточный пост",.88,.48,550],["Южный объект",.45,.88,800]].map(([name,x,y,pop])=>({name,x,y,pop,status:0}));
+const colors=["#70ba6b","#e5ca54","#e98a45","#d64e42"],statusNames=["Норма","Внимание","Повышенный риск","Учебная зона"];
+function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function wind(){let a=+$("direction").value*Math.PI/180;return{x:Math.cos(a),y:Math.sin(a)}}
+function status(t){if(!selected||elapsed<=0)return 0;let dx=t.x*W-sourceX,dy=t.y*H-sourceY,v=wind(),along=dx*v.x+dy*v.y,across=Math.abs(-dx*v.y+dy*v.x),p=Math.min(elapsed/15,1),len=30+p*170,width=24+p*55;if(along< -30||along>len)return 0;let n=Math.hypot(along/len,across/width);return n<.3?3:n<.6?2:n<1?1:0}
+function updateTowns(){towns.forEach(t=>t.status=status(t));$("attentionStat").textContent=towns.filter(t=>t.status>0).length;$("townList").innerHTML=towns.map(t=>`<div class="stat"><span>${t.name}</span><strong style="color:${colors[t.status]}">${statusNames[t.status]}</strong></div>`).join("")}
+function terrain(){let type=$("terrain").value;ctx.fillStyle="#142016";ctx.fillRect(0,0,W,H);ctx.strokeStyle="#334333";ctx.lineWidth=.6;for(let x=0;x<W;x+=35){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+if(type==="urban"){for(let i=0;i<18;i++){let x=(i*83+30)%W,y=(i*59+45)%H;ctx.fillStyle="#38483a";ctx.fillRect(x,y,25,19);ctx.strokeStyle="#73806a";ctx.strokeRect(x,y,25,19)}}
+if(type==="forest"){for(let i=0;i<55;i++){ctx.fillStyle="#315b37";ctx.beginPath();ctx.arc((i*71+17)%W,(i*43+21)%H,6,0,7);ctx.fill()}}
+if(type==="mountain"){ctx.strokeStyle="#657451";for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(W/2,H/2,35+i*28,20+i*19,-.2,0,7);ctx.stroke()}}}
+function draw(){if(!W||!H)return;terrain();if(selected&&elapsed>0){let v=wind(),a=Math.atan2(v.y,v.x),p=Math.min(elapsed/15,1),len=30+p*170,width=24+p*55;ctx.save();ctx.translate(sourceX,sourceY);ctx.rotate(a);let g=ctx.createRadialGradient(len*.35,0,5,len*.35,0,width);g.addColorStop(0,"#d64e664d");g.addColorStop(.5,"#e98a4533");g.addColorStop(1,"#e5ca5405");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(len*.35,0,len*.65,width,0,0,7);ctx.fill();ctx.strokeStyle="#d9b66b88";ctx.setLineDash([6,5]);ctx.stroke();ctx.restore();ctx.fillStyle="#f1c36d";ctx.beginPath();ctx.arc(sourceX,sourceY,6,0,7);ctx.fill()}
+towns.forEach(t=>{let x=t.x*W,y=t.y*H;ctx.fillStyle=colors[t.status];ctx.beginPath();ctx.arc(x,y,4+Math.sqrt(t.pop)/12,0,7);ctx.fill();ctx.strokeStyle="#d0d6bb";ctx.stroke();ctx.fillStyle="#d7ddcb";ctx.font="10px Consolas";ctx.fillText(t.name,x+12,y+3)});
+particles.forEach(p=>{ctx.fillStyle=`rgba(190,195,160,${p.a})`;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill();if(running&&!paused){p.x+=.12;if(p.x>W)p.x=0}})}
+function log(s){let d=document.createElement("div");d.textContent="["+new Date().toLocaleTimeString("ru-RU")+"] "+s;$("log").prepend(d)}
+function tick(t){if(!running||paused)return;elapsed+=Math.min((t-last)/1000,.1);last=t;let limit=+$("duration").value;if(elapsed>=limit){elapsed=limit;running=false;$("simState").textContent="ЗАВЕРШЕНО";log("Сценарий завершён")}let n=Math.floor(elapsed);$("simTime").textContent=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");updateTowns();draw();if(running)raf=requestAnimationFrame(tick)}
+function start(){if(!selected){alert("Сначала выберите точку на карте.");return}if(!running&&elapsed===0){particles=Array.from({length:45},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+1,a:Math.random()*.4}))}running=true;paused=false;last=performance.now();$("simState").textContent="РАБОТА";$("pause").textContent="ПАУЗА";log("Запущен учебный сценарий");cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function pause(){if(!running&&elapsed===0)return;paused=!paused;if(paused){cancelAnimationFrame(raf);$("simState").textContent="ПАУЗА";$("pause").textContent="ПРОДОЛЖИТЬ"}else{last=performance.now();running=true;$("simState").textContent="РАБОТА";$("pause").textContent="ПАУЗА";raf=requestAnimationFrame(tick)}}
+function reset(){cancelAnimationFrame(raf);running=paused=false;elapsed=0;selected=false;sourceX=sourceY=0;$("simState").textContent="ОЖИДАНИЕ";$("simTime").textContent="00:00";$("pause").textContent="ПАУЗА";$("mapStatus").textContent="Выберите точку происшествия щелчком по карте.";updateTowns();draw();log("Симуляция сброшена")}
+canvas.addEventListener("click",e=>{let r=canvas.getBoundingClientRect();sourceX=e.clientX-r.left;sourceY=e.clientY-r.top;selected=true;$("mapStatus").textContent=`Точка: X=${Math.round(sourceX)}, Y=${Math.round(sourceY)}`;log("Выбрана точка учебного события");updateTowns();draw()});
+canvas.addEventListener("mousemove",e=>{let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,t=towns.find(t=>Math.hypot(x-t.x*W,y-t.y*H)<18);if(!t){tip.style.display="none";return}tip.style.display="block";tip.style.left=Math.min(x+12,W-205)+"px";tip.style.top=Math.min(y+12,H-95)+"px";tip.textContent=`${t.name} | население: ${t.pop} | статус: ${statusNames[t.status]}`});
+canvas.addEventListener("mouseleave",()=>tip.style.display="none");
+$("start").onclick=start;$("pause").onclick=pause;$("reset").onclick=reset;
+$("wind").oninput=e=>{$("windValue").textContent=e.target.value;$("windStat").textContent=e.target.value+" м/с"};
+$("direction").oninput=e=>{$("directionValue").textContent=e.target.value+"°";$("directionStat").textContent=e.target.value+"°"};
+$("terrain").onchange=draw;
+$("scenario").onchange=e=>{$("terrain").value=({factory:"urban",transport:"open",forest:"forest",urban:"urban"})[e.target.value];log("Изменён сценарий");draw()};
+$("export").onclick=()=>{let rows=[["ZONE-13 TRAINING REPORT"],["Дата",new Date().toLocaleString("ru-RU")],["Сценарий",$("scenario").selectedOptions[0].text],["Местность",$("terrain").value],["Скорость ветра",$("wind").value],["Направление",$("direction").value],["Время",Math.floor(elapsed)],[],["Объект","Население","Статус"],...towns.map(t=>[t.name,t.pop,statusNames[t.status]])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n"),blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zone13-report.csv";a.click();URL.revokeObjectURL(url);log("Экспорт CSV выполнен")};
+window.addEventListener("resize",resize);resize();updateTowns();
+</script></body></html>

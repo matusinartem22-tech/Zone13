@@ -1,0 +1,13 @@
+СПОСОБ 1 (проще всего, без компьютера с Android Studio) - GitHub Actions:
+1. Создайте бесплатный аккаунт на github.com и новый репозиторий.
+2. Загрузите в него ВСЁ содержимое этой папки (включая скрытую папку .github).
+3. Откройте вкладку Actions, дождитесь зелёной галочки (3-5 минут).
+4. Откройте последний запуск, внизу в Artifacts скачайте ZONE13-apk,
+   распакуйте - внутри app-debug.apk. Установите на телефон.
+
+СПОСОБ 2 - на компьютере (нужны Node.js 22, JDK 21, Android Studio/SDK):
+  npm install
+  npx cap add android
+  npx cap sync android
+  cd android && gradlew assembleDebug
+APK: android/app/build/outputs/apk/debug/app-debug.apk

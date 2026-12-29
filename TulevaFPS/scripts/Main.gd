@@ -26,11 +26,14 @@ func _ready() -> void:
     # Explicitly activate the gameplay camera after the player enters the scene tree.
     if player.camera != null and is_instance_valid(player.camera):
         player.camera.current = true
+        player.camera.make_current()
     else:
         var fallback_camera := Camera3D.new()
+        fallback_camera.name = "EmergencyGameplayCamera"
         fallback_camera.position = Vector3(0, 2.75, 8)
-        fallback_camera.current = true
+        fallback_camera.look_at(Vector3(0, 1.5, 0), Vector3.UP)
         add_child(fallback_camera)
+        fallback_camera.make_current()
     var hud := HUDScript.new()
     add_child(hud)
     hud.bind_player(player)
@@ -38,6 +41,16 @@ func _ready() -> void:
     var lobby := LobbyScript.new()
     add_child(lobby)
     lobby.setup(network, player)
+    # Re-assert the active camera after all gameplay/UI nodes have initialized.
+    call_deferred("_activate_game_camera")
+
+func _activate_game_camera() -> void:
+    if is_instance_valid(player) and is_instance_valid(player.camera):
+        player.camera.make_current()
+    else:
+        var fallback := get_node_or_null("EmergencyGameplayCamera") as Camera3D
+        if fallback:
+            fallback.make_current()
 
 func _setup_environment() -> void:
     var env := WorldEnvironment.new()

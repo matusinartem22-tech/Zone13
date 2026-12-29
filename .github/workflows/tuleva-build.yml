@@ -79,12 +79,8 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Import and install Android build template
-        run: |
-          godot --headless --editor --path TulevaFPS --quit
-          godot --headless --editor --path TulevaFPS --install-android-build-template --quit
-          test -d TulevaFPS/android/build
-          find TulevaFPS/android/build -maxdepth 2 -type f | head -20
+      - name: Import Android project
+        run: godot --headless --editor --path TulevaFPS --quit
       - name: Export Android APK
         run: |
           mkdir -p dist

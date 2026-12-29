@@ -28,6 +28,8 @@ jobs:
           cp -a /tmp/tpl/templates/. ~/.local/share/godot/export_templates/4.6.stable/
       - name: Import and validate project
         run: godot --headless --editor --path TulevaFPS --quit
+      - name: Launch scene headless smoke test
+        run: godot --headless --path TulevaFPS --quit-after 3
       - name: Export Windows
         run: |
           mkdir -p dist
@@ -81,6 +83,8 @@ jobs:
           EOF
       - name: Import Android project
         run: godot --headless --editor --path TulevaFPS --quit
+      - name: Launch scene headless smoke test
+        run: godot --headless --path TulevaFPS --quit-after 3
       - name: Export Android APK
         run: |
           mkdir -p dist

@@ -16,8 +16,10 @@ var camera: Camera3D
 var model: MeshInstance3D
 var weapon := "AK-47"
 var training_mode := false
+var android_device := false
 
 func _ready() -> void:
+    android_device = OS.has_feature("android")
     add_to_group("players")
     var shape := CapsuleShape3D.new()
     shape.radius = 0.42
@@ -38,7 +40,9 @@ func _ready() -> void:
     camera = Camera3D.new()
     camera.current = true
     pivot.add_child(camera)
-    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    # Android keeps the pointer visible until an external mouse is clicked.
+    # Desktop captures it immediately for conventional FPS controls.
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if android_device else Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not in_car:
@@ -48,8 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
         camera.rotation.x = pitch
     if event.is_action_pressed("pause"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    # First click captures the external mouse on Android.
     if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+        get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
     cooldown = maxf(0.0, cooldown - delta)

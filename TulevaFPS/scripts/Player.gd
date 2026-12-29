@@ -51,7 +51,7 @@ func _ready() -> void:
     add_child(audio_player)
     # Android keeps the pointer visible until an external mouse is clicked.
     # Desktop captures it immediately for conventional FPS controls.
-    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if android_device else Input.MOUSE_MODE_CAPTURED
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and not in_car:
@@ -67,10 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
         _set_aim(false)
     if event.is_action_pressed("pause"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    # First click captures the external mouse on Android.
-    if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-        get_viewport().set_input_as_handled()
+    # Keep a locked relative mouse for PC-style aiming on Android with an external mouse.
 
 func _turn_camera(relative: Vector2) -> void:
     yaw -= relative.x * 0.003

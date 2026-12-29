@@ -47,15 +47,52 @@ func _ready() -> void:
         hill.material_override = _mat(Color("586d48") if i % 2 == 0 else Color("75674f"))
         add_child(hill)
 
-    # Small town blocks with layered facades, roof edges and window frames.
-    for i in range(-4,5):
-        if i == 0:
-            continue
-        var p1 := Vector3(-30 if i % 2 == 0 else 30, 0, float(i)*19.0)
-        var p2 := Vector3(float(i)*19.0, 0, -30 if i % 2 == 0 else 30)
-        var facade: Material = wall_a if i % 2 == 0 else wall_b
-        _house(p1, facade, roof, glass, glass_lit, trim, 1.0 + float(abs(i)%3)*0.12)
-        _house(p2, wall_c if i % 2 == 0 else wall_a, roof, glass, glass_lit, trim, 0.9 + float(abs(i)%2)*0.15)
+    # Urban street grid: secondary streets, sidewalks, crossings and parking.
+    var sidewalk := _mat(Color("aaa69a"), 0.95)
+    var curb := _mat(Color("d0c9b8"), 0.9)
+    var parking := _mat(Color("b9b5a8"), 0.9)
+    for street in [-76.0,-38.0,38.0,76.0]:
+        _box(Vector3(street,0.01,0),Vector3(9.0,0.18,220),asphalt,false)
+        _box(Vector3(0,0.01,street),Vector3(220,0.18,9.0),asphalt,false)
+        for z in range(-102,103,18):
+            _box(Vector3(street,0.12,float(z)),Vector3(0.13,0.025,7.0),road_line,false)
+        for x in range(-102,103,18):
+            _box(Vector3(float(x),0.12,street),Vector3(7.0,0.025,0.13),road_line,false)
+        for side in [-1.0,1.0]:
+            _box(Vector3(street+side*5.4,0.12,0),Vector3(1.5,0.22,220),sidewalk,false)
+            _box(Vector3(0,0.12,street+side*5.4),Vector3(220,0.22,1.5),sidewalk,false)
+            _box(Vector3(street+side*4.65,0.20,0),Vector3(0.16,0.28,220),curb,false)
+            _box(Vector3(0,0.20,street+side*4.65),Vector3(220,0.28,0.16),curb,false)
+
+    # Zebra crossings at the main intersections.
+    for crossing in [-76.0,-38.0,0.0,38.0,76.0]:
+        for stripe in range(7):
+            var offset := -3.6+float(stripe)*1.2
+            _box(Vector3(offset,0.15,crossing),Vector3(0.65,0.035,5.0),road_line,false)
+            _box(Vector3(crossing,0.15,offset),Vector3(5.0,0.035,0.65),road_line,false)
+
+    # Blocks of mixed-use city buildings. Shops face the nearest street.
+    var shop_wall := _mat(Color("c5b69a"))
+    var apartment_wall := _mat(Color("8c9695"))
+    var sign_red := _mat(Color("8b332c"))
+    var sign_blue := _mat(Color("315b70"))
+    var sign_green := _mat(Color("3d6544"))
+    var shop_index := 0
+    for bx in [-57.0,-19.0,19.0,57.0]:
+        for bz in [-57.0,-19.0,19.0,57.0]:
+            var shop_pos := Vector3(bx-7.0,0,bz-7.0)
+            _shop(shop_pos,shop_wall,roof,glass,trim,sign_red if shop_index%3==0 else (sign_blue if shop_index%3==1 else sign_green),shop_index)
+            var apartment_pos := Vector3(bx+7.0,0,bz+7.0)
+            _apartment(apartment_pos,apartment_wall,roof,glass,glass_lit,trim,shop_index%2==0)
+            shop_index += 1
+
+    # Small parking lots, parking bays, bins and street furniture.
+    for lot_x in [-57.0,-19.0,19.0,57.0]:
+        for lot_z in [-57.0,-19.0,19.0,57.0]:
+            _box(Vector3(lot_x,0.10,lot_z+13.0),Vector3(13.0,0.12,5.5),parking,false)
+            for bay in range(3):
+                _box(Vector3(lot_x-4.0+float(bay)*4.0,0.18,lot_z+13.0),Vector3(0.10,0.025,5.0),road_line,false)
+            _box(Vector3(lot_x+8.0,0.65,lot_z+12.0),Vector3(0.8,1.2,0.8),metal,false)
 
     # Street lamps, utility poles and roadside vegetation.
     for z in range(-84,85,28):
@@ -148,3 +185,46 @@ func _street_lamp(pos: Vector3, metal: Material, lamp: Material) -> void:
     _box(pos+Vector3(0,3.0,0),Vector3(0.16,6.0,0.16),metal,false)
     _box(pos+Vector3(0.55,5.8,0),Vector3(1.25,0.14,0.14),metal,false)
     _box(pos+Vector3(1.05,5.65,0),Vector3(0.48,0.18,0.38),lamp,false)
+
+func _shop(pos: Vector3, walls: Material, roof: Material, glass: Material, trim: Material, sign_mat: Material, index: int) -> void:
+    var w := 12.0
+    var d := 10.0
+    var h := 5.2
+    _box(pos+Vector3(0,h*0.5,0),Vector3(w,h,d),walls,true)
+    _box(pos+Vector3(0,h+0.16,0),Vector3(w+0.8,0.32,d+0.8),roof,false)
+    # Wide shopfront glazing, entrance and canopy on the street-facing side.
+    _box(pos+Vector3(-3.0,2.0,-d*0.5-0.07),Vector3(4.0,2.7,0.12),trim,false)
+    _box(pos+Vector3(-3.0,2.0,-d*0.5-0.14),Vector3(3.65,2.35,0.04),glass,false)
+    _box(pos+Vector3(2.0,2.0,-d*0.5-0.07),Vector3(3.0,2.7,0.12),trim,false)
+    _box(pos+Vector3(2.0,2.0,-d*0.5-0.14),Vector3(2.7,2.35,0.04),glass,false)
+    _box(pos+Vector3(0.0,1.35,-d*0.5-0.16),Vector3(1.25,2.6,0.18),_mat(Color("4b4035")),false)
+    _box(pos+Vector3(0,4.0,-d*0.5-0.30),Vector3(8.0,0.75,0.35),sign_mat,false)
+    var sign := Label3D.new()
+    sign.text = ["ПРОДУКТЫ","МАРКЕТ","АПТЕКА","КАФЕ","МАГАЗИН"][index%5]
+    sign.font_size = 48
+    sign.pixel_size = 0.012
+    sign.position = pos+Vector3(0,4.0,-d*0.5-0.50)
+    sign.modulate = Color("fff1cf")
+    sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+    add_child(sign)
+    _box(pos+Vector3(0,3.15,-d*0.5-0.42),Vector3(8.8,0.12,1.0),sign_mat,false)
+    for side in [-1.0,1.0]:
+        _box(pos+Vector3(side*5.1,2.6,-d*0.5-0.1),Vector3(0.12,3.5,0.12),trim,false)
+    _box(pos+Vector3(0,5.3,0),Vector3(w+0.5,0.18,d+0.5),trim,false)
+
+func _apartment(pos: Vector3, walls: Material, roof: Material, glass: Material, lit: Material, trim: Material, warm: bool) -> void:
+    var w := 10.0
+    var d := 9.0
+    var h := 8.0
+    _box(pos+Vector3(0,h*0.5,0),Vector3(w,h,d),walls,true)
+    _box(pos+Vector3(0,h+0.15,0),Vector3(w+0.5,0.3,d+0.5),roof,false)
+    for floor in range(3):
+        for side in [-1.0,1.0]:
+            var x := side*2.5
+            var y := 1.5+float(floor)*2.25
+            _box(pos+Vector3(x,y,-d*0.5-0.06),Vector3(1.55,1.25,0.12),trim,false)
+            _box(pos+Vector3(x,y,-d*0.5-0.13),Vector3(1.3,1.0,0.04),lit if warm and floor==1 else glass,false)
+            _box(pos+Vector3(x,y,d*0.5+0.06),Vector3(1.55,1.25,0.12),trim,false)
+            _box(pos+Vector3(x,y,d*0.5+0.13),Vector3(1.3,1.0,0.04),glass,false)
+    _box(pos+Vector3(0,1.1,-d*0.5-0.08),Vector3(1.5,2.2,0.15),_mat(Color("514638")),false)
+

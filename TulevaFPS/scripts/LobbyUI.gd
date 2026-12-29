@@ -15,12 +15,12 @@ func setup(net: Node, p: Player) -> void:
 func _build() -> void:
     panel = PanelContainer.new()
     panel.position = Vector2(24, 24)
-    panel.custom_minimum_size = Vector2(330, 300)
+    panel.custom_minimum_size = Vector2(380, 440)
     add_child(panel)
     var v := VBoxContainer.new()
     panel.add_child(v)
     var title := Label.new()
-    title.text = "TULEVA FPS — MULTIPLAYER"
+    title.text = "TULEVA FPS — ГЛАВНОЕ МЕНЮ"
     v.add_child(title)
     nickname = LineEdit.new()
     nickname.text = "Player"
@@ -45,10 +45,28 @@ func _build() -> void:
     join.text = "Подключиться"
     join.pressed.connect(_join)
     v.add_child(join)
+    var weapons_title := Label.new()
+    weapons_title.text = "ОРУЖИЕ"
+    v.add_child(weapons_title)
+    var weapon_row := HBoxContainer.new()
+    v.add_child(weapon_row)
+    for weapon_name in ["AK-47", "MP5", "M4A1"]:
+        var weapon_button := Button.new()
+        weapon_button.text = weapon_name
+        weapon_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        weapon_button.pressed.connect(func(): player.switch_weapon(weapon_name); status.text = "Выбрано оружие: " + weapon_name)
+        weapon_row.add_child(weapon_button)
     var team := Button.new()
     team.text = "Сменить команду (M)"
-    team.pressed.connect(func(): player.team = 2 if player.team == 1 else 1)
+    team.pressed.connect(func():
+        player.team = 2 if player.team == 1 else 1
+        player._update_team_color()
+    )
     v.add_child(team)
+    var chat_button := Button.new()
+    chat_button.text = "Открыть / скрыть чат"
+    chat_button.pressed.connect(_toggle_chat)
+    v.add_child(chat_button)
     var training := Button.new()
     training.text = "Тренировка — стрельбище"
     training.pressed.connect(_start_training)
@@ -58,10 +76,21 @@ func _build() -> void:
     play.pressed.connect(func(): panel.hide(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
     v.add_child(play)
     status = Label.new()
-    status.text = "Одиночная тренировка или сетевой сервер."
+    status.text = "Одиночная тренировка или сетевой сервер. При беге камера переключается на 3-е лицо."
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(status)
     network.status_changed.connect(func(message): status.text = message)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("pause"):
+        panel.visible = not panel.visible
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if panel.visible else Input.MOUSE_MODE_CAPTURED
+        get_viewport().set_input_as_handled()
+
+func _toggle_chat() -> void:
+    var hud := get_tree().get_first_node_in_group("game_hud")
+    if hud and hud.has_method("toggle_chat"):
+        hud.toggle_chat()
 
 func _host() -> void:
     var err: Error = network.host(int(port.value))

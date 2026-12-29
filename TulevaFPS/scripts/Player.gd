@@ -63,12 +63,8 @@ func _recapture_mouse() -> void:
 func _input(event: InputEvent) -> void:
     # Handle relative mouse motion before UI controls can consume it.
     if event is InputEventMouseMotion and not in_car and not get_tree().paused:
-        if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-        _turn_camera(event.relative)
-    elif event is InputEventMouseButton and event.pressed and not get_tree().paused:
-        if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+            _turn_camera(event.relative)
     elif event is InputEventScreenDrag and not in_car:
         # Touch-drag on the right half of the screen looks around on phones/tablets.
         if event.position.x > get_viewport().get_visible_rect().size.x * 0.35:

@@ -54,9 +54,15 @@ func _ready() -> void:
     _build_weapon()
     audio_player = AudioStreamPlayer.new()
     add_child(audio_player)
-    # Android keeps the pointer visible until an external mouse is clicked.
-    # Desktop captures it immediately for conventional FPS controls.
+    # Capture the external mouse for FPS relative-look on desktop and Android.
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    get_viewport().gui_release_focus()
+
+func _input(event: InputEvent) -> void:
+    # Android requires a user gesture before pointer capture is accepted.
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+        if not get_tree().paused:
+            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and not in_car:

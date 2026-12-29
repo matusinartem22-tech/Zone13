@@ -139,7 +139,7 @@ func _house(pos: Vector3, walls: Material, roof: Material, glass: Material, glas
     for side in [-1.0,1.0]:
         for level in range(2):
             var wy := (1.25+float(level)*1.55)*scale_factor
-            var wx := side*2.35*scale_factor
+            var wx: float = float(side)*2.35*scale_factor
             _box(pos+Vector3(wx,wy,d*0.5+0.035),Vector3(1.45,1.05,0.07)*scale_factor,trim,false)
             _box(pos+Vector3(wx,wy,d*0.5+0.08),Vector3(1.2,0.82,0.035)*scale_factor,glass if level == 0 else glass_lit,false)
             _box(pos+Vector3(wx,wy,-d*0.5-0.035),Vector3(1.45,1.05,0.07)*scale_factor,trim,false)
@@ -212,7 +212,7 @@ func _apartment(pos: Vector3, walls: Material, roof: Material, glass: Material, 
     _box(pos+Vector3(0,h+0.15,0),Vector3(w+0.5,0.3,d+0.5),roof,false)
     for floor in range(3):
         for side in [-1.0,1.0]:
-            var x := side*2.5
+            var x: float = float(side)*2.5
             var y := 1.5+float(floor)*2.25
             _box(pos+Vector3(x,y,-d*0.5-0.06),Vector3(1.55,1.25,0.12),trim,false)
             _box(pos+Vector3(x,y,-d*0.5-0.13),Vector3(1.3,1.0,0.04),lit if warm and floor==1 else glass,false)

@@ -13,7 +13,9 @@ var ammo := 30
 var reserve := 120
 var cooldown := 0.0
 var camera: Camera3D
-var model: MeshInstance3D
+var model: Node3D
+var third_camera: Camera3D
+var is_third_person := false
 var weapon := "AK-47"
 var training_mode := false
 var android_device := false
@@ -32,13 +34,11 @@ func _ready() -> void:
     var collision := CollisionShape3D.new()
     collision.shape = shape
     add_child(collision)
-    model = MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.42
-    capsule.height = 1.8
-    model.mesh = capsule
-    model.position.y = 0.9
+    model = Node3D.new()
+    model.name = "CharacterModel"
     add_child(model)
+    _build_character()
+    model.visible = false
     var pivot := Node3D.new()
     pivot.position.y = 1.55
     add_child(pivot)
@@ -46,6 +46,11 @@ func _ready() -> void:
     camera.current = true
     camera.fov = normal_fov
     pivot.add_child(camera)
+    third_camera = Camera3D.new()
+    third_camera.name = "SprintThirdPersonCamera"
+    third_camera.position = Vector3(0, 1.0, 4.2)
+    third_camera.rotation.x = -0.12
+    add_child(third_camera)
     _build_weapon()
     audio_player = AudioStreamPlayer.new()
     add_child(audio_player)
@@ -91,7 +96,9 @@ func _physics_process(delta: float) -> void:
         velocity.y = JUMP
     var input_dir := Input.get_vector("move_left","move_right","move_forward","move_backward")
     var direction := (transform.basis * Vector3(input_dir.x,0,input_dir.y)).normalized()
-    var speed := 10.0 if Input.is_action_pressed("sprint") else SPEED
+    var sprinting := Input.is_action_pressed("sprint") and input_dir.length() > 0.1
+    _set_third_person(sprinting)
+    var speed := 10.0 if sprinting else SPEED
     velocity.x = move_toward(velocity.x,direction.x*speed,18.0*delta)
     velocity.z = move_toward(velocity.z,direction.z*speed,18.0*delta)
     move_and_slide()
@@ -102,9 +109,7 @@ func _physics_process(delta: float) -> void:
         car.set_driver(self)
     if Input.is_action_just_pressed("change_team"):
         team = 2 if team == 1 else 1
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = Color("397bd1") if team == 2 else Color("d34a4a")
-        model.material_override = mat
+        _update_team_color()
     if Input.is_action_just_pressed("reload"):
         if reserve > 0 and ammo < 30:
             var needed := 30 - ammo
@@ -171,6 +176,66 @@ func _set_aim(value: bool) -> void:
         weapon_root.position = Vector3(0.18, -0.19, -0.48) if aiming else Vector3(0.34, -0.28, -0.58)
     _play_tone(520 if aiming else 360, 0.07, 0.10, 0.035)
 
+
+func _set_third_person(value: bool) -> void:
+    if is_third_person == value:
+        return
+    is_third_person = value
+    model.visible = value
+    weapon_root.visible = not value
+    if value:
+        camera.current = false
+        third_camera.make_current()
+    else:
+        third_camera.current = false
+        camera.make_current()
+
+func switch_weapon(name: String) -> void:
+    weapon = name
+    ammo = 30 if name == "AK-47" else 25 if name == "MP5" else 30
+    reserve = 120
+    for child in weapon_root.get_children():
+        child.queue_free()
+    _build_weapon()
+
+func _update_team_color() -> void:
+    var shirt := Color("397bd1") if team == 2 else Color("d34a4a")
+    for child in model.get_children():
+        if child is MeshInstance3D and child.name.begins_with("Team"):
+            var mat := StandardMaterial3D.new()
+            mat.albedo_color = shirt
+            child.material_override = mat
+
+func _build_character() -> void:
+    var uniform := StandardMaterial3D.new()
+    uniform.albedo_color = Color("34443d")
+    var pants := StandardMaterial3D.new()
+    pants.albedo_color = Color("252d32")
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color("b98568")
+    var boots := StandardMaterial3D.new()
+    boots.albedo_color = Color("171b1c")
+    _character_box("TeamTorso", Vector3(0,1.12,0), Vector3(0.58,0.72,0.30), uniform)
+    _character_box("Head", Vector3(0,1.68,0), Vector3(0.30,0.34,0.30), skin)
+    _character_box("Helmet", Vector3(0,1.88,0), Vector3(0.36,0.16,0.36), uniform)
+    _character_box("LeftArm", Vector3(-0.39,1.12,-0.01), Vector3(0.20,0.65,0.22), uniform, Vector3(0,0,-0.12))
+    _character_box("RightArm", Vector3(0.39,1.12,-0.01), Vector3(0.20,0.65,0.22), uniform, Vector3(0,0,0.12))
+    _character_box("LeftLeg", Vector3(-0.16,0.48,0), Vector3(0.24,0.72,0.28), pants)
+    _character_box("RightLeg", Vector3(0.16,0.48,0), Vector3(0.24,0.72,0.28), pants)
+    _character_box("LeftBoot", Vector3(-0.16,0.10,-0.06), Vector3(0.27,0.18,0.40), boots)
+    _character_box("RightBoot", Vector3(0.16,0.10,-0.06), Vector3(0.27,0.18,0.40), boots)
+
+func _character_box(part_name: String, pos: Vector3, size: Vector3, material: Material, angles: Vector3 = Vector3.ZERO) -> void:
+    var part := MeshInstance3D.new()
+    part.name = part_name
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    part.mesh = mesh
+    part.position = pos
+    part.rotation = angles
+    part.material_override = material
+    model.add_child(part)
+
 func _build_weapon() -> void:
     weapon_root = Node3D.new()
     weapon_root.name = "FirstPersonWeapon"
@@ -192,10 +257,27 @@ func _build_weapon() -> void:
     accent.metallic = 0.55
     accent.roughness = 0.4
 
-    # Detailed compact rifle silhouette: receiver, handguard, stock and magazine.
-    _weapon_box(Vector3(0,0,0), Vector3(0.17,0.19,0.60), dark)
+    # Per-weapon silhouette and furniture; shared detailed sights, rails and metal parts.
+    var is_mp5 := weapon == "MP5"
+    var is_m4 := weapon == "M4A1"
+    var receiver_size := Vector3(0.17,0.18,0.49) if is_mp5 else Vector3(0.18,0.20,0.64)
+    _weapon_box(Vector3(0,0,0), receiver_size, dark)
+    _weapon_box(Vector3(0,0.11,0.02), Vector3(0.19,0.035,0.30), metal)
+    _weapon_box(Vector3(0.095,0.025,0.0), Vector3(0.025,0.07,0.34), metal)
+    _weapon_box(Vector3(-0.095,0.025,0.0), Vector3(0.025,0.07,0.34), metal)
+    _weapon_box(Vector3(0,-0.02,0.05), Vector3(0.035,0.06,0.15), accent)
+    _weapon_box(Vector3(0,0.02,-0.12), Vector3(0.08,0.025,0.06), metal)
+    _weapon_box(Vector3(0,0.02,0.15), Vector3(0.08,0.025,0.06), metal)
+    _weapon_box(Vector3(0,0.12,-0.28), Vector3(0.10,0.025,0.10), accent)
+    _weapon_box(Vector3(0,0.13,0.25), Vector3(0.10,0.025,0.10), accent)
     _weapon_box(Vector3(0,0.015,-0.36), Vector3(0.15,0.16,0.32), polymer)
     _weapon_box(Vector3(0,-0.015,0.36), Vector3(0.16,0.18,0.30), polymer)
+    if is_mp5:
+        _weapon_box(Vector3(0,-0.01,-0.36), Vector3(0.15,0.16,0.22), dark)
+        _weapon_box(Vector3(0,-0.12,0.02), Vector3(0.11,0.22,0.15), dark)
+    elif is_m4:
+        _weapon_box(Vector3(0,-0.02,-0.36), Vector3(0.16,0.18,0.25), polymer)
+        _weapon_box(Vector3(0,0.0,0.49), Vector3(0.13,0.14,0.22), dark)
     _weapon_box(Vector3(0,-0.17,0.18), Vector3(0.115,0.29,0.18), polymer, Vector3(-0.18,0,0))
     _weapon_box(Vector3(0,-0.19,-0.12), Vector3(0.13,0.28,0.18), dark, Vector3(-0.12,0,0))
     _weapon_cylinder(Vector3(0,0.0,-0.61), 0.032, 0.48, metal)

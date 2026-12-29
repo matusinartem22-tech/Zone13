@@ -37,6 +37,7 @@ func _ready() -> void:
     var hud := HUDScript.new()
     add_child(hud)
     hud.bind_player(player)
+    hud.bind_network(network)
     var lobby := LobbyScript.new()
     add_child(lobby)
     lobby.setup(network, player)

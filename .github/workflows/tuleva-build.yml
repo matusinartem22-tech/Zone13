@@ -5,16 +5,29 @@ on:
     paths:
       - "TulevaFPS/**"
       - ".github/workflows/tuleva-build.yml"
+
 jobs:
   export:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Install Godot 4.6 and export templates
         run: |
           sudo apt-get update
@@ -26,8 +39,6 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.6.stable
           unzip -q /tmp/templates.tpz -d /tmp/tpl
           cp -a /tmp/tpl/templates/. ~/.local/share/godot/export_templates/4.6.stable/
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Import and validate project
         run: godot --headless --editor --path TulevaFPS --quit
       - name: Export Windows and Android

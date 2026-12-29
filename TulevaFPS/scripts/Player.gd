@@ -14,8 +14,10 @@ var reserve := 120
 var cooldown := 0.0
 var camera: Camera3D
 var model: Node3D
-var third_camera: Camera3D
-var is_third_person := false
+var camera_pivot: Node3D
+var weapon_sway := Vector2.ZERO
+var weapon_recoil := 0.0
+var walk_phase := 0.0
 var weapon := "AK-47"
 var training_mode := false
 var android_device := false
@@ -39,18 +41,13 @@ func _ready() -> void:
     add_child(model)
     _build_character()
     model.visible = false
-    var pivot := Node3D.new()
-    pivot.position.y = 1.55
-    add_child(pivot)
+    camera_pivot = Node3D.new()
+    camera_pivot.position.y = 1.55
+    add_child(camera_pivot)
     camera = Camera3D.new()
     camera.current = true
     camera.fov = normal_fov
-    pivot.add_child(camera)
-    third_camera = Camera3D.new()
-    third_camera.name = "SprintThirdPersonCamera"
-    third_camera.position = Vector3(0, 1.0, 4.2)
-    third_camera.rotation.x = -0.12
-    add_child(third_camera)
+    camera_pivot.add_child(camera)
     _build_weapon()
     audio_player = AudioStreamPlayer.new()
     add_child(audio_player)
@@ -103,7 +100,6 @@ func _physics_process(delta: float) -> void:
     var input_dir := Input.get_vector("move_left","move_right","move_forward","move_backward")
     var direction := (transform.basis * Vector3(input_dir.x,0,input_dir.y)).normalized()
     var sprinting := Input.is_action_pressed("sprint") and input_dir.length() > 0.1
-    _set_third_person(sprinting)
     var speed := 10.0 if sprinting else SPEED
     velocity.x = move_toward(velocity.x,direction.x*speed,18.0*delta)
     velocity.z = move_toward(velocity.z,direction.z*speed,18.0*delta)
@@ -128,6 +124,25 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_pressed("fire") and cooldown <= 0.0:
         _shoot()
 
+func _process(delta: float) -> void:
+    if not is_instance_valid(weapon_root) or in_car:
+        return
+    var planar_speed := Vector2(velocity.x, velocity.z).length()
+    var moving := is_on_floor() and planar_speed > 0.4
+    if moving:
+        walk_phase += delta * (10.5 if planar_speed > SPEED + 0.5 else 7.0)
+    else:
+        walk_phase = lerpf(walk_phase, 0.0, minf(1.0, delta * 5.0))
+    var move_amount := clampf(planar_speed / 10.0, 0.0, 1.0)
+    var bob_y := sin(walk_phase * 2.0) * 0.012 * move_amount
+    var bob_x := cos(walk_phase) * 0.009 * move_amount
+    weapon_recoil = move_toward(weapon_recoil, 0.0, delta * 0.55)
+    var target_pos := Vector3(0.18, -0.19, -0.48) if aiming else Vector3(0.34, -0.28, -0.58)
+    target_pos += Vector3(bob_x, bob_y + weapon_recoil * 0.45, weapon_recoil)
+    weapon_root.position = weapon_root.position.lerp(target_pos, minf(1.0, delta * 12.0))
+    var target_rot := Vector3(-weapon_recoil * 0.7, -bob_x * 0.45, -bob_x * 0.8)
+    weapon_root.rotation = weapon_root.rotation.lerp(target_rot, minf(1.0, delta * 10.0))
+
 func _shoot() -> void:
     if ammo <= 0:
         if training_mode:
@@ -136,6 +151,7 @@ func _shoot() -> void:
             return
     ammo -= 1
     cooldown = 0.105
+    weapon_recoil = minf(weapon_recoil + (0.075 if aiming else 0.11), 0.22)
     _play_tone(68 if not aiming else 74, 0.13, 0.32, 0.20)
     var origin := camera.global_position
     var direction := -camera.global_transform.basis.z
@@ -182,19 +198,6 @@ func _set_aim(value: bool) -> void:
         weapon_root.position = Vector3(0.18, -0.19, -0.48) if aiming else Vector3(0.34, -0.28, -0.58)
     _play_tone(520 if aiming else 360, 0.07, 0.10, 0.035)
 
-
-func _set_third_person(value: bool) -> void:
-    if is_third_person == value:
-        return
-    is_third_person = value
-    model.visible = value
-    weapon_root.visible = not value
-    if value:
-        camera.current = false
-        third_camera.make_current()
-    else:
-        third_camera.current = false
-        camera.make_current()
 
 func switch_weapon(name: String) -> void:
     weapon = name

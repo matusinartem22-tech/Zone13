@@ -76,7 +76,7 @@ func _build() -> void:
     play.pressed.connect(_play_game)
     v.add_child(play)
     status = Label.new()
-    status.text = "Одиночная тренировка или сетевой сервер. При беге камера переключается на 3-е лицо."
+    status.text = "Одиночная тренировка или сетевой сервер. Управление: WASD, мышь, ЛКМ — огонь, ПКМ — прицел."
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(status)
     network.status_changed.connect(func(message): status.text = message)

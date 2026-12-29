@@ -39,6 +39,8 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.6.stable
           unzip -q /tmp/templates.tpz -d /tmp/tpl
           cp -a /tmp/tpl/templates/. ~/.local/share/godot/export_templates/4.6.stable/
+      - name: Install Android build template
+        run: godot --headless --editor --path TulevaFPS --install-android-build-template --quit
       - name: Import and validate project
         run: godot --headless --editor --path TulevaFPS --quit
       - name: Export Windows and Android

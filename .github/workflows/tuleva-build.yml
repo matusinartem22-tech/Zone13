@@ -27,9 +27,25 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/tpl
           cp -a /tmp/tpl/templates/. ~/.local/share/godot/export_templates/4.6.stable/
       - name: Import and validate project
-        run: godot --headless --editor --path TulevaFPS --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          LOG="$(mktemp)"
+          godot --headless --editor --path TulevaFPS --quit 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR: Failed to load script' "$LOG"; then
+            echo "Godot reported script errors during import."
+            exit 1
+          fi
       - name: Launch scene headless smoke test
-        run: godot --headless --path TulevaFPS --quit-after 3
+        shell: bash
+        run: |
+          set -o pipefail
+          LOG="$(mktemp)"
+          godot --headless --path TulevaFPS --quit-after 3 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR: Failed to load script' "$LOG"; then
+            echo "Godot reported script errors while launching the scene."
+            exit 1
+          fi
       - name: Export Windows
         run: |
           mkdir -p dist
@@ -82,9 +98,25 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
       - name: Import Android project
-        run: godot --headless --editor --path TulevaFPS --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          LOG="$(mktemp)"
+          godot --headless --editor --path TulevaFPS --quit 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR: Failed to load script' "$LOG"; then
+            echo "Godot reported script errors during Android import."
+            exit 1
+          fi
       - name: Launch scene headless smoke test
-        run: godot --headless --path TulevaFPS --quit-after 3
+        shell: bash
+        run: |
+          set -o pipefail
+          LOG="$(mktemp)"
+          godot --headless --path TulevaFPS --quit-after 3 2>&1 | tee "$LOG"
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Compile Error:|ERROR: Failed to load script' "$LOG"; then
+            echo "Godot reported script errors while launching the Android scene."
+            exit 1
+          fi
       - name: Export Android APK
         run: |
           mkdir -p dist

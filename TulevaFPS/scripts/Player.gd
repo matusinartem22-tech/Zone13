@@ -54,17 +54,21 @@ func _ready() -> void:
     # Capture the external mouse for FPS relative-look on desktop and Android.
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     get_viewport().gui_release_focus()
+    get_window().focus_entered.connect(_recapture_mouse)
+
+func _recapture_mouse() -> void:
+    if not get_tree().paused:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
-    # Android requires a user gesture before pointer capture is accepted.
-    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        if not get_tree().paused:
+    # Handle relative mouse motion before UI controls can consume it.
+    if event is InputEventMouseMotion and not in_car and not get_tree().paused:
+        if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
             Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventMouseMotion and not in_car:
-        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-            _turn_camera(event.relative)
+        _turn_camera(event.relative)
+    elif event is InputEventMouseButton and event.pressed and not get_tree().paused:
+        if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+            Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     elif event is InputEventScreenDrag and not in_car:
         # Touch-drag on the right half of the screen looks around on phones/tablets.
         if event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
@@ -134,8 +138,12 @@ func _process(delta: float) -> void:
     else:
         walk_phase = lerpf(walk_phase, 0.0, minf(1.0, delta * 5.0))
     var move_amount := clampf(planar_speed / 10.0, 0.0, 1.0)
-    var bob_y := sin(walk_phase * 2.0) * 0.012 * move_amount
-    var bob_x := cos(walk_phase) * 0.009 * move_amount
+    var bob_y := sin(walk_phase * 2.0) * 0.022 * move_amount
+    var bob_x := cos(walk_phase) * 0.014 * move_amount
+    var sprinting_now := planar_speed > SPEED + 0.5
+    var target_fov := (91.0 if sprinting_now else normal_fov) if not aiming else aim_fov
+    camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 5.0))
+    camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.55 + bob_y * 0.7, minf(1.0, delta * 9.0))
     weapon_recoil = move_toward(weapon_recoil, 0.0, delta * 0.55)
     var target_pos := Vector3(0.18, -0.19, -0.48) if aiming else Vector3(0.34, -0.28, -0.58)
     target_pos += Vector3(bob_x, bob_y + weapon_recoil * 0.45, weapon_recoil)

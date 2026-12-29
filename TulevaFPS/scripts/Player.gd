@@ -45,17 +45,25 @@ func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if android_device else Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not in_car:
-        yaw -= event.relative.x * 0.0022
-        pitch = clampf(pitch - event.relative.y * 0.0022, -1.4, 1.4)
-        rotation.y = yaw
-        camera.rotation.x = pitch
+    if event is InputEventMouseMotion and not in_car:
+        if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+            _turn_camera(event.relative)
+    elif event is InputEventScreenDrag and not in_car:
+        # Touch-drag on the right half of the screen looks around on phones/tablets.
+        if event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
+            _turn_camera(event.relative)
     if event.is_action_pressed("pause"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     # First click captures the external mouse on Android.
     if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
         get_viewport().set_input_as_handled()
+
+func _turn_camera(relative: Vector2) -> void:
+    yaw -= relative.x * 0.003
+    pitch = clampf(pitch - relative.y * 0.003, -1.4, 1.4)
+    rotation.y = yaw
+    camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
     cooldown = maxf(0.0, cooldown - delta)

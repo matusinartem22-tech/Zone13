@@ -7,6 +7,7 @@ var chat_input: LineEdit
 var chat_panel: PanelContainer
 
 func _ready() -> void:
+    add_to_group("game_hud")
     info = Label.new()
     info.position = Vector2(20, 650)
     info.add_theme_font_size_override("font_size", 20)
@@ -19,6 +20,7 @@ func _ready() -> void:
     crosshair.position = Vector2(-10, -20)
     add_child(crosshair)
     _build_chat()
+    chat_panel.hide()
     # Android version is designed for an external keyboard and mouse.
     # Do not overlay touch controls on the game screen.
 
@@ -85,6 +87,9 @@ func _touch_button(parent: Control, caption: String, offset: Vector2, action: St
     b.button_down.connect(func(): Input.action_press(action))
     b.button_up.connect(func(): Input.action_release(action))
     parent.add_child(b)
+
+func toggle_chat() -> void:
+    chat_panel.visible = not chat_panel.visible
 
 func bind_player(p: Player) -> void:
     player = p

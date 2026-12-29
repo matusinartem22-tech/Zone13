@@ -177,40 +177,66 @@ func _build_weapon() -> void:
     weapon_root.position = Vector3(0.34, -0.28, -0.58)
     camera.add_child(weapon_root)
     var dark := StandardMaterial3D.new()
-    dark.albedo_color = Color("20262b")
+    dark.albedo_color = Color("171c20")
+    dark.metallic = 0.35
+    dark.roughness = 0.48
     var metal := StandardMaterial3D.new()
-    metal.albedo_color = Color("59636a")
-    var body := MeshInstance3D.new()
-    var body_mesh := BoxMesh.new()
-    body_mesh.size = Vector3(0.16, 0.17, 0.62)
-    body.mesh = body_mesh
-    body.material_override = dark
-    weapon_root.add_child(body)
-    var barrel := MeshInstance3D.new()
-    var barrel_mesh := CylinderMesh.new()
-    barrel_mesh.top_radius = 0.025
-    barrel_mesh.bottom_radius = 0.03
-    barrel_mesh.height = 0.34
-    barrel.mesh = barrel_mesh
-    barrel.rotation.x = PI / 2.0
-    barrel.position.z = -0.43
-    barrel.material_override = metal
-    weapon_root.add_child(barrel)
-    var grip := MeshInstance3D.new()
-    var grip_mesh := BoxMesh.new()
-    grip_mesh.size = Vector3(0.10, 0.24, 0.13)
-    grip.mesh = grip_mesh
-    grip.position = Vector3(0, -0.18, 0.10)
-    grip.rotation.x = -0.22
-    grip.material_override = dark
-    weapon_root.add_child(grip)
-    var sight := MeshInstance3D.new()
-    var sight_mesh := BoxMesh.new()
-    sight_mesh.size = Vector3(0.075, 0.055, 0.10)
-    sight.mesh = sight_mesh
-    sight.position = Vector3(0, 0.12, -0.10)
-    sight.material_override = metal
-    weapon_root.add_child(sight)
+    metal.albedo_color = Color("56616a")
+    metal.metallic = 0.72
+    metal.roughness = 0.32
+    var polymer := StandardMaterial3D.new()
+    polymer.albedo_color = Color("343b36")
+    polymer.roughness = 0.78
+    var accent := StandardMaterial3D.new()
+    accent.albedo_color = Color("101416")
+    accent.metallic = 0.55
+    accent.roughness = 0.4
+
+    # Detailed compact rifle silhouette: receiver, handguard, stock and magazine.
+    _weapon_box(Vector3(0,0,0), Vector3(0.17,0.19,0.60), dark)
+    _weapon_box(Vector3(0,0.015,-0.36), Vector3(0.15,0.16,0.32), polymer)
+    _weapon_box(Vector3(0,-0.015,0.36), Vector3(0.16,0.18,0.30), polymer)
+    _weapon_box(Vector3(0,-0.17,0.18), Vector3(0.115,0.29,0.18), polymer, Vector3(-0.18,0,0))
+    _weapon_box(Vector3(0,-0.19,-0.12), Vector3(0.13,0.28,0.18), dark, Vector3(-0.12,0,0))
+    _weapon_cylinder(Vector3(0,0.0,-0.61), 0.032, 0.48, metal)
+    _weapon_cylinder(Vector3(0,0.0,-0.88), 0.043, 0.09, accent)
+    _weapon_cylinder(Vector3(0,0.0,-0.94), 0.034, 0.035, metal)
+    # Top rail and compact iron sight.
+    _weapon_box(Vector3(0,0.125,-0.12), Vector3(0.09,0.035,0.62), metal)
+    _weapon_box(Vector3(0,0.18,0.12), Vector3(0.055,0.07,0.07), dark)
+    _weapon_box(Vector3(0,0.16,-0.57), Vector3(0.045,0.06,0.07), dark)
+    # Magazine, textured side ribs and charging handle.
+    _weapon_box(Vector3(0,-0.30,0.02), Vector3(0.12,0.32,0.17), dark, Vector3(-0.20,0,0))
+    for rib in range(4):
+        _weapon_box(Vector3(0.067,-0.22-float(rib)*0.045,0.02), Vector3(0.012,0.018,0.12), metal)
+    _weapon_box(Vector3(0.105,0.035,0.10), Vector3(0.08,0.035,0.08), metal)
+    # Foregrip and side accessory rail.
+    _weapon_box(Vector3(0,-0.19,-0.42), Vector3(0.09,0.20,0.12), polymer, Vector3(-0.15,0,0))
+    _weapon_box(Vector3(0.095,-0.01,-0.36), Vector3(0.035,0.07,0.28), metal)
+    _weapon_box(Vector3(-0.095,-0.01,-0.36), Vector3(0.035,0.07,0.28), metal)
+
+func _weapon_box(pos: Vector3, size: Vector3, material: Material, angles: Vector3 = Vector3.ZERO) -> void:
+    var part := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    part.mesh = mesh
+    part.position = pos
+    part.rotation = angles
+    part.material_override = material
+    weapon_root.add_child(part)
+
+func _weapon_cylinder(pos: Vector3, radius: float, length: float, material: Material) -> void:
+    var part := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = length
+    mesh.radial_segments = 12
+    part.mesh = mesh
+    part.position = pos
+    part.rotation.x = PI / 2.0
+    part.material_override = material
+    weapon_root.add_child(part)
 
 func _play_tone(frequency: float, duration: float, volume: float, noise: float = 0.0) -> void:
     var rate := 22050

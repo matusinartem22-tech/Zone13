@@ -19,6 +19,8 @@ func _ready() -> void:
     crosshair.position = Vector2(-10, -20)
     add_child(crosshair)
     _build_chat()
+    if OS.has_feature("android"):
+        _build_touch_controls()
 
 func _build_chat() -> void:
     chat_panel = PanelContainer.new()
@@ -51,6 +53,37 @@ func _build_chat() -> void:
     var hint := Label.new()
     hint.text = "Общий чат сервера"
     layout.add_child(hint)
+
+
+func _build_touch_controls() -> void:
+    var root := Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_PASS
+    add_child(root)
+    _touch_button(root, "W", Vector2(92, -190), "move_forward")
+    _touch_button(root, "S", Vector2(92, -82), "move_backward")
+    _touch_button(root, "A", Vector2(28, -126), "move_left")
+    _touch_button(root, "D", Vector2(156, -126), "move_right")
+    _touch_button(root, "ОГОНЬ", Vector2(-190, -170), "fire", true)
+    _touch_button(root, "ПРЫЖОК", Vector2(-190, -92), "jump", true)
+    _touch_button(root, "R", Vector2(-92, -92), "reload", true)
+    # Anchor action controls to the bottom-right and movement pad to bottom-left.
+    for child in root.get_children():
+        if child.position.x >= 0:
+            child.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+        else:
+            child.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+
+func _touch_button(parent: Control, caption: String, offset: Vector2, action: String, right_side: bool = false) -> void:
+    var b := Button.new()
+    b.text = caption
+    b.position = offset
+    b.custom_minimum_size = Vector2(62, 62) if not right_side else Vector2(82, 62)
+    b.add_theme_font_size_override("font_size", 17)
+    b.modulate = Color(1, 1, 1, 0.82)
+    b.button_down.connect(func(): Input.action_press(action))
+    b.button_up.connect(func(): Input.action_release(action))
+    parent.add_child(b)
 
 func bind_player(p: Player) -> void:
     player = p

@@ -67,6 +67,7 @@ func _build_touch_controls() -> void:
     _touch_button(root, "ОГОНЬ", Vector2(-190, -170), "fire", true)
     _touch_button(root, "ПРЫЖОК", Vector2(-190, -92), "jump", true)
     _touch_button(root, "R", Vector2(-92, -92), "reload", true)
+    _touch_button(root, "ПРИЦЕЛ", Vector2(-190, -248), "aim", true)
     # Anchor action controls to the bottom-right and movement pad to bottom-left.
     for child in root.get_children():
         if child.position.x >= 0:

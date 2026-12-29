@@ -73,7 +73,7 @@ func _build() -> void:
     v.add_child(training)
     var play := Button.new()
     play.text = "Играть / скрыть меню"
-    play.pressed.connect(func(): panel.hide(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+    play.pressed.connect(_play_game)
     v.add_child(play)
     status = Label.new()
     status.text = "Одиночная тренировка или сетевой сервер. При беге камера переключается на 3-е лицо."
@@ -86,6 +86,13 @@ func _unhandled_input(event: InputEvent) -> void:
         panel.visible = not panel.visible
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if panel.visible else Input.MOUSE_MODE_CAPTURED
         get_viewport().set_input_as_handled()
+
+func _play_game() -> void:
+    panel.hide()
+    get_viewport().gui_release_focus()
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    player.set_process_input(true)
+    player.set_physics_process(true)
 
 func _toggle_chat() -> void:
     var hud := get_tree().get_first_node_in_group("game_hud")

@@ -39,15 +39,13 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.6.stable
           unzip -q /tmp/templates.tpz -d /tmp/tpl
           cp -a /tmp/tpl/templates/. ~/.local/share/godot/export_templates/4.6.stable/
-      - name: Install Android build template
-        run: godot --headless --editor --path TulevaFPS --install-android-build-template --quit
       - name: Import and validate project
         run: godot --headless --editor --path TulevaFPS --quit
       - name: Export Windows and Android
         run: |
           mkdir -p dist
           godot --headless --path TulevaFPS --export-release "Windows Desktop" "$GITHUB_WORKSPACE/dist/TulevaFPS.exe"
-          godot --headless --path TulevaFPS --export-debug "Android" "$GITHUB_WORKSPACE/dist/TulevaFPS.apk"
+          godot --headless --path TulevaFPS --install-android-build-template --export-debug "Android" "$GITHUB_WORKSPACE/dist/TulevaFPS.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: TulevaFPS-Windows-Android

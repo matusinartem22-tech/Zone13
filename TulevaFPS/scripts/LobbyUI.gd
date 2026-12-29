@@ -49,6 +49,10 @@ func _build() -> void:
     team.text = "Сменить команду (M)"
     team.pressed.connect(func(): player.team = 2 if player.team == 1 else 1)
     v.add_child(team)
+    var training := Button.new()
+    training.text = "Тренировка — стрельбище"
+    training.pressed.connect(_start_training)
+    v.add_child(training)
     var play := Button.new()
     play.text = "Играть / скрыть меню"
     play.pressed.connect(func(): panel.hide(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
@@ -67,3 +71,9 @@ func _join() -> void:
     var err: Error = network.join(address.text, int(port.value))
     if err != OK:
         status.text = "Ошибка: " + error_string(err)
+
+func _start_training() -> void:
+    player.start_training()
+    status.text = "Режим тренировки: стреляйте по красным мишеням. Бесконечные патроны."
+    panel.hide()
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

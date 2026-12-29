@@ -15,6 +15,7 @@ var cooldown := 0.0
 var camera: Camera3D
 var model: MeshInstance3D
 var weapon := "AK-47"
+var training_mode := false
 
 func _ready() -> void:
     add_to_group("players")
@@ -84,7 +85,10 @@ func _physics_process(delta: float) -> void:
 
 func _shoot() -> void:
     if ammo <= 0:
-        return
+        if training_mode:
+            ammo = 30
+        else:
+            return
     ammo -= 1
     cooldown = 0.1
     var origin := camera.global_position
@@ -92,7 +96,7 @@ func _shoot() -> void:
     var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*100.0)
     query.exclude = [self]
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
-    if hit and hit.collider is Player:
+    if hit and hit.collider.has_method("take_damage"):
         hit.collider.take_damage(25,self)
 
 func take_damage(amount: int, attacker: Node) -> void:
@@ -109,3 +113,15 @@ func exit_car() -> void:
     camera.current = true
     global_position = car.global_position + car.global_transform.basis.x*2.0 + Vector3.UP
     car.clear_driver()
+
+func start_training() -> void:
+    training_mode = true
+    ammo = 30
+    reserve = 999
+    health = 100
+    global_position = Vector3(0, 1.2, 8)
+    var range_node := get_tree().current_scene.get_node_or_null("TrainingRange")
+    if range_node == null:
+        range_node = preload("res://scripts/TrainingRange.gd").new()
+        range_node.name = "TrainingRange"
+        get_tree().current_scene.add_child(range_node)

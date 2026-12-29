@@ -94,25 +94,17 @@ func _ready() -> void:
                 _box(Vector3(lot_x-4.0+float(bay)*4.0,0.18,lot_z+13.0),Vector3(0.10,0.025,5.0),road_line,false)
             _box(Vector3(lot_x+8.0,0.65,lot_z+12.0),Vector3(0.8,1.2,0.8),metal,false)
 
-    # Street lamps, utility poles and roadside vegetation.
+    # Street lamps and a small number of trees; keep the streets uncluttered.
     for z in range(-84,85,28):
         _street_lamp(Vector3(-9.0,0,float(z)), metal, glass_lit)
         _street_lamp(Vector3(9.0,0,float(z+12)), metal, glass_lit)
-    for i in range(62):
+    for i in range(24):
         var x := float(((i*43)%190)-95)
         var z := float(((i*67)%190)-95)
-        if absf(x) < 12.0 or absf(z) < 12.0:
+        if absf(x) < 14.0 or absf(z) < 14.0:
             continue
-        if i % 3 == 0:
-            _tree(Vector3(x,0,z), trunk, leaves, 0.75+float(i%5)*0.10)
-        else:
-            _bush(Vector3(x,0,z), bush_mat, 0.7+float(i%4)*0.15)
-    for i in range(28):
-        var x := float(((i*23)%160)-80)
-        var z := float(((i*37)%160)-80)
-        if absf(x)<10.0 or absf(z)<10.0:
-            continue
-        _box(Vector3(x,0.28,z),Vector3(1.0+float(i%3)*0.3,0.55,0.8),rock,false)
+        if i % 2 == 0:
+            _tree(Vector3(x,0,z), trunk, leaves, 0.8+float(i%3)*0.10)
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()

@@ -19,8 +19,8 @@ func _ready() -> void:
     crosshair.position = Vector2(-10, -20)
     add_child(crosshair)
     _build_chat()
-    if OS.has_feature("android"):
-        _build_touch_controls()
+    # Android version is designed for an external keyboard and mouse.
+    # Do not overlay touch controls on the game screen.
 
 func _build_chat() -> void:
     chat_panel = PanelContainer.new()

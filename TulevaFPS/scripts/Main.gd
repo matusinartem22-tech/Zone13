@@ -23,6 +23,14 @@ func _ready() -> void:
     player.position = Vector3(0, 1.2, 8)
     player.car = car
     add_child(player)
+    # Explicitly activate the gameplay camera after the player enters the scene tree.
+    if player.camera != null and is_instance_valid(player.camera):
+        player.camera.current = true
+    else:
+        var fallback_camera := Camera3D.new()
+        fallback_camera.position = Vector3(0, 2.75, 8)
+        fallback_camera.current = true
+        add_child(fallback_camera)
     var hud := HUDScript.new()
     add_child(hud)
     hud.bind_player(player)
@@ -46,23 +54,8 @@ func _setup_environment() -> void:
     sky.sky_material = sky_material
     e.sky = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    e.ambient_light_energy = 0.85
+    e.ambient_light_energy = 1.0
     e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-    e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    e.tonemap_exposure = 1.08
-    e.tonemap_white = 5.5
-    e.adjustment_enabled = true
-    e.adjustment_brightness = 1.03
-    e.adjustment_contrast = 1.16
-    e.adjustment_saturation = 1.12
-    e.fog_enabled = true
-    e.fog_light_color = Color("aabac4")
-    e.fog_density = 0.0014
-    e.fog_sky_affect = 0.45
-    e.glow_enabled = true
-    e.glow_intensity = 0.28
-    e.glow_strength = 0.65
-    e.glow_bloom = 0.08
     env.environment = e
     add_child(env)
 
@@ -70,7 +63,7 @@ func _setup_environment() -> void:
     sun.name = "Sun"
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_color = Color("fff0d9")
-    sun.light_energy = 1.35
+    sun.light_energy = 1.0
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_max_distance = 125.0

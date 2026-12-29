@@ -1,0 +1,111 @@
+extends CharacterBody3D
+class_name Player
+const SPEED := 7.0
+const JUMP := 5.5
+var health := 100
+var team := 1
+var nickname := "Player"
+var car: Car
+var in_car := false
+var yaw := 0.0
+var pitch := 0.0
+var ammo := 30
+var reserve := 120
+var cooldown := 0.0
+var camera: Camera3D
+var model: MeshInstance3D
+var weapon := "AK-47"
+
+func _ready() -> void:
+    add_to_group("players")
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.42
+    shape.height = 1.8
+    var collision := CollisionShape3D.new()
+    collision.shape = shape
+    add_child(collision)
+    model = MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = 0.42
+    capsule.height = 1.8
+    model.mesh = capsule
+    model.position.y = 0.9
+    add_child(model)
+    var pivot := Node3D.new()
+    pivot.position.y = 1.55
+    add_child(pivot)
+    camera = Camera3D.new()
+    camera.current = true
+    pivot.add_child(camera)
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not in_car:
+        yaw -= event.relative.x * 0.0022
+        pitch = clampf(pitch - event.relative.y * 0.0022, -1.4, 1.4)
+        rotation.y = yaw
+        camera.rotation.x = pitch
+    if event.is_action_pressed("pause"):
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _physics_process(delta: float) -> void:
+    cooldown = maxf(0.0, cooldown - delta)
+    if in_car:
+        if Input.is_action_just_pressed("interact"):
+            exit_car()
+        return
+    if not is_on_floor():
+        velocity.y -= 18.0 * delta
+    elif Input.is_action_just_pressed("jump"):
+        velocity.y = JUMP
+    var input_dir := Input.get_vector("move_left","move_right","move_forward","move_backward")
+    var direction := (transform.basis * Vector3(input_dir.x,0,input_dir.y)).normalized()
+    var speed := 10.0 if Input.is_action_pressed("sprint") else SPEED
+    velocity.x = move_toward(velocity.x,direction.x*speed,18.0*delta)
+    velocity.z = move_toward(velocity.z,direction.z*speed,18.0*delta)
+    move_and_slide()
+    if Input.is_action_just_pressed("interact") and car and global_position.distance_to(car.global_position) < 4.0:
+        in_car = true
+        visible = false
+        camera.current = false
+        car.set_driver(self)
+    if Input.is_action_just_pressed("change_team"):
+        team = 2 if team == 1 else 1
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color("397bd1") if team == 2 else Color("d34a4a")
+        model.material_override = mat
+    if Input.is_action_just_pressed("reload"):
+        ammo = 30
+        reserve = maxi(0,reserve-30)
+    if Input.is_action_pressed("fire") and cooldown <= 0.0:
+        _shoot()
+
+func _shoot() -> void:
+    if ammo <= 0:
+        return
+    ammo -= 1
+    cooldown = 0.1
+    var origin := camera.global_position
+    var direction := -camera.global_transform.basis.z
+    var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*100.0)
+    query.exclude = [self]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit and hit.collider is Player:
+        hit.collider.take_damage(25,self)
+
+func take_damage(amount: int, attacker: Node) -> void:
+    if attacker is Player and attacker != self and attacker.team == team:
+        return
+    health = maxi(0,health-amount)
+    if health == 0:
+        health = 100
+        global_position = Vector3(0,1.2,8 if team == 1 else -8)
+
+func exit_car() -> void:
+    in_car = false
+    visible = true
+    camera.current = true
+    global_position = car.global_position + car.global_transform.basis.x*2.0 + Vector3.UP
+    car.clear_driver()

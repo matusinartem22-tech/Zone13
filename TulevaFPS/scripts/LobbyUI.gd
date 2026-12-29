@@ -5,26 +5,30 @@ var panel: PanelContainer
 var status: Label
 var address: LineEdit
 var port: SpinBox
+var nickname: LineEdit
 
-func setup(net: Node,p: Player) -> void:
+func setup(net: Node, p: Player) -> void:
     network = net
     player = p
     _build()
 
 func _build() -> void:
     panel = PanelContainer.new()
-    panel.position = Vector2(24,24)
-    panel.custom_minimum_size = Vector2(330,300)
+    panel.position = Vector2(24, 24)
+    panel.custom_minimum_size = Vector2(330, 300)
     add_child(panel)
     var v := VBoxContainer.new()
     panel.add_child(v)
     var title := Label.new()
     title.text = "TULEVA FPS — MULTIPLAYER"
     v.add_child(title)
-    var nick := LineEdit.new()
-    nick.text = "Player"
-    nick.placeholder_text = "Ник"
-    v.add_child(nick)
+    nickname = LineEdit.new()
+    nickname.text = "Player"
+    nickname.placeholder_text = "Ваш ник"
+    nickname.max_length = 20
+    nickname.text_changed.connect(func(value: String): network.set_player_name(value))
+    v.add_child(nickname)
+    network.set_player_name(nickname.text)
     address = LineEdit.new()
     address.placeholder_text = "IP сервера / Playit.gg"
     v.add_child(address)
@@ -50,7 +54,7 @@ func _build() -> void:
     play.pressed.connect(func(): panel.hide(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
     v.add_child(play)
     status = Label.new()
-    status.text = "Одиночная тренировка. Сетевой режим — ранняя заготовка."
+    status.text = "Одиночная тренировка или сетевой сервер."
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(status)
     network.status_changed.connect(func(message): status.text = message)
@@ -60,6 +64,6 @@ func _host() -> void:
     status.text = "Сервер запущен" if err == OK else "Ошибка: " + error_string(err)
 
 func _join() -> void:
-    var err: Error = network.join(address.text,int(port.value))
+    var err: Error = network.join(address.text, int(port.value))
     if err != OK:
         status.text = "Ошибка: " + error_string(err)
